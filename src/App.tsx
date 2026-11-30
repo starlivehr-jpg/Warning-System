@@ -491,6 +491,49 @@ function WarningsModule({ companyId, warnings, employees, profiles, canManage, p
     onSaved();
   }
 
+  function requestSignature(warningId: string, index: number) {
+    const warning = warnings.find(w => w.id === warningId);
+    if (!warning) { window.alert("ไม่พบหนังสือเตือนที่ต้องการลงนาม กรุณารีเฟรชข้อมูล"); return; }
+    const stepByIndex: Record<number, string> = { 1: "employee_ack", 2: "issuer", 3: "hr_manager_ack", 4: "executive_ack" };
+    const step = stepByIndex[index];
+    if (!step) { window.alert("ไม่พบขั้นตอนการลงนามที่เลือก"); return; }
+    const caseSignatures = signatures.filter(s => s.warning_id === warningId);
+    const has = (key: string) => caseSignatures.some(s => s.signature_step === key);
+    const labels: Record<string, string> = {
+      issuer: "ผู้ออกหนังสือเตือน (หัวหน้างานหรือเจ้าหน้าที่บุคคล)",
+      hr_manager_ack: "ผู้จัดการฝ่ายทรัพยากรบุคคล",
+      executive_ack: "ผู้บริหาร",
+      employee_ack: "พนักงานผู้ถูกเตือน",
+    };
+    const nextStep = !has("issuer") ? "issuer"
+      : !has("hr_manager_ack") ? "hr_manager_ack"
+      : warning.executive_ack_required && !has("executive_ack") ? "executive_ack"
+      : !has("employee_ack") ? "employee_ack" : "";
+    if (!nextStep) { window.alert("หนังสือเตือนฉบับนี้ลงนามครบทุกขั้นตอนแล้ว"); return; }
+    if (step !== nextStep) {
+      window.alert("ไม่สามารถลงนามข้ามลำดับได้\n\nขั้นตอนถัดไปที่ต้องลงนาม: " + labels[nextStep]);
+      return;
+    }
+    const allowed =
+      step === "issuer" ? (profile.role === "supervisor" || profile.role === "hr_officer")
+      : step === "hr_manager_ack" ? profile.role === "hr_manager"
+      : step === "executive_ack" ? profile.role === "executive"
+      : profile.role === "employee" && profile.employee_id === warning.employee_id;
+    if (!allowed) {
+      window.alert("บัญชีนี้ไม่มีสิทธิ์ลงนามในขั้นตอน: " + labels[step]);
+      return;
+    }
+    if (step === "issuer" && warning.status !== "approved") {
+      window.alert("ผู้ออกหนังสือเตือนจะลงนามได้หลังจากหนังสือผ่านการอนุมัติแล้วเท่านั้น\n\nกรุณาส่งหนังสือเตือนให้ผู้อนุมัติพิจารณาก่อน");
+      return;
+    }
+    if (step === "employee_ack" && warning.status !== "issued") {
+      window.alert("พนักงานจะลงนามรับทราบได้หลังจากผู้ออกหนังสือเตือนและผู้จัดการ HR ลงนามครบแล้วเท่านั้น");
+      return;
+    }
+    setSignatureTarget({ warningId, step });
+  }
+
   async function sign(warningId: string, step: string, signatureData: string) {
     if (!supabase) return;
     setSignatureBusy(true);
@@ -502,12 +545,12 @@ function WarningsModule({ companyId, warnings, employees, profiles, canManage, p
   return <>
     <div className="toolbar"><div><strong>ทะเบียนหนังสือเตือน</strong><span>{filtered.length} รายการ</span></div>{canCreate && <button className="primary-small" onClick={() => { closeForm(); setShowForm(true); }}><Plus size={16} /> สร้างหนังสือเตือน</button>}</div>
     {showForm && <form className="form-panel warning-letter-form-panel" onSubmit={save}><div className="form-head"><strong>{editingId ? "แก้ไขหนังสือเตือนฉบับร่าง" : "สร้างหนังสือเตือน"}</strong><button type="button" className="close-btn" onClick={closeForm}><X size={17} /></button></div>
-      <WarningLetterFields value={form} onChange={setForm} employees={employees} regulations={regulations} documents={regulationDocuments} categories={regulationCategories} companyName={companyName} approvers={profiles} role={profile.role} onEvidenceChange={setEvidence} evidenceName={evidence?.name} warningId={editingId||undefined} signatures={signatures} onSignatureRequest={index=>{const step=({1:"employee_ack",2:"issuer",3:"hr_manager_ack",4:"executive_ack"} as Record<number,string>)[index];if(!editingId){window.alert("กรุณาบันทึกหนังสือเตือนก่อนลงนามผ่านระบบ");return;}setSignatureTarget({warningId:editingId,step});}}/>
+      <WarningLetterFields value={form} onChange={setForm} employees={employees} regulations={regulations} documents={regulationDocuments} categories={regulationCategories} companyName={companyName} approvers={profiles} role={profile.role} onEvidenceChange={setEvidence} evidenceName={evidence?.name} warningId={editingId||undefined} signatures={signatures} onSignatureRequest={index=>{if(!editingId){window.alert("กรุณาบันทึกหนังสือเตือนก่อนลงนามผ่านระบบ");return;}requestSignature(editingId,index);}}/>
       {error && <p className="error-text">{error}</p>}<div className="letter-form-actions"><button className="primary-btn" disabled={busy || !employees.length}>{busy ? "กำลังบันทึก..." : editingId ? "บันทึกการแก้ไข" : "บันทึกหนังสือเตือน"}</button><button type="button" className="secondary-small" onClick={closeForm}>ยกเลิก</button></div>
       {!employees.length && <p className="small-note">กรุณาเพิ่มข้อมูลพนักงานก่อนสร้างหนังสือเตือน</p>}</form>}
-    <div className="table-wrap"><table><thead><tr><th>เลขที่เอกสาร</th><th>พนักงาน</th><th>วันที่เกิดเหตุ</th><th>ประเภท / ระดับ</th><th>สถานะ</th><th>การดำเนินการ</th></tr></thead><tbody>{filtered.map(w => <tr key={w.id}><td className="mono">{w.case_number}</td><td>{w.employees?.first_name} {w.employees?.last_name}</td><td>{new Date(w.incident_date).toLocaleDateString("th-TH")}</td><td>{w.category}<small className="cell-sub">{levelLabels[w.warning_level]}</small></td><td><StatusPill status={w.status} /></td><td><button className="table-action" onClick={() => setPreviewWarning(w)}>เปิดดูเอกสาร</button>{profile.role === "system_admin" && <button className="table-action danger-action" disabled={busy} onClick={() => void deleteWarning(w)}>ลบใบเตือน</button>}{w.warning_attachments?.map(a => <button key={a.id} className="table-action" onClick={() => void openEvidence(a.storage_path)}>{a.original_file_name}</button>)}{canEditDraft(w) && <button className="table-action" onClick={() => startEdit(w)}>แก้ไขฉบับร่าง</button>}{canCreateDraftRevision(w) && <button className="table-action" onClick={() => void createEditableCopy(w)}>สร้างฉบับร่างเพื่อแก้ไข</button>}{w.status === "draft" && hasSignature(w.id) && <small className="cell-sub">มีลายเซ็นแล้ว · เอกสารเดิมไม่สามารถแก้ไขได้</small>}{w.status === "approved" && (profile.role === "supervisor" || profile.role === "hr_officer") && !signatures.some(s => s.warning_id === w.id && s.signature_step === "issuer") && <button className="table-action" onClick={() => setSignatureTarget({warningId:w.id,step:"issuer"})}>ลงนามผู้ออก</button>}{profile.role === "hr_manager" && !signatures.some(s => s.warning_id === w.id && s.signature_step === "hr_manager_ack") && <button className="table-action" onClick={() => setSignatureTarget({warningId:w.id,step:"hr_manager_ack"})}>ลงนาม HR Manager</button>}{profile.role === "executive" && w.executive_ack_required && !signatures.some(s => s.warning_id === w.id && s.signature_step === "executive_ack") && <button className="table-action" onClick={() => setSignatureTarget({warningId:w.id,step:"executive_ack"})}>ลงนามผู้บริหาร</button>}{profile.role === "employee" && profile.employee_id === w.employee_id && w.status === "issued" && !signatures.some(s => s.warning_id === w.id && s.signature_step === "employee_ack") && <button className="table-action" onClick={() => setSignatureTarget({warningId:w.id,step:"employee_ack"})}>ลงนามรับทราบ</button>}</td></tr>)}</tbody></table>{!filtered.length && <EmptyState title="ยังไม่มีหนังสือเตือน" detail="รายการที่สร้างจะแสดงในตารางนี้" />}</div>
+    <div className="table-wrap"><table><thead><tr><th>เลขที่เอกสาร</th><th>พนักงาน</th><th>วันที่เกิดเหตุ</th><th>ประเภท / ระดับ</th><th>สถานะ</th><th>การดำเนินการ</th></tr></thead><tbody>{filtered.map(w => <tr key={w.id}><td className="mono">{w.case_number}</td><td>{w.employees?.first_name} {w.employees?.last_name}</td><td>{new Date(w.incident_date).toLocaleDateString("th-TH")}</td><td>{w.category}<small className="cell-sub">{levelLabels[w.warning_level]}</small></td><td><StatusPill status={w.status} /></td><td><button className="table-action" onClick={() => setPreviewWarning(w)}>เปิดดูเอกสาร</button>{profile.role === "system_admin" && <button className="table-action danger-action" disabled={busy} onClick={() => void deleteWarning(w)}>ลบใบเตือน</button>}{w.warning_attachments?.map(a => <button key={a.id} className="table-action" onClick={() => void openEvidence(a.storage_path)}>{a.original_file_name}</button>)}{canEditDraft(w) && <button className="table-action" onClick={() => startEdit(w)}>แก้ไขฉบับร่าง</button>}{canCreateDraftRevision(w) && <button className="table-action" onClick={() => void createEditableCopy(w)}>สร้างฉบับร่างเพื่อแก้ไข</button>}{w.status === "draft" && hasSignature(w.id) && <small className="cell-sub">มีลายเซ็นแล้ว · เอกสารเดิมไม่สามารถแก้ไขได้</small>}{w.status === "approved" && (profile.role === "supervisor" || profile.role === "hr_officer") && !signatures.some(s => s.warning_id === w.id && s.signature_step === "issuer") && <button className="table-action" onClick={() => requestSignature(w.id,2)}>ลงนามผู้ออก</button>}{profile.role === "hr_manager" && signatures.some(s => s.warning_id === w.id && s.signature_step === "issuer") && !signatures.some(s => s.warning_id === w.id && s.signature_step === "hr_manager_ack") && <button className="table-action" onClick={() => requestSignature(w.id,3)}>ลงนาม HR Manager</button>}{profile.role === "executive" && w.executive_ack_required && signatures.some(s => s.warning_id === w.id && s.signature_step === "issuer") && signatures.some(s => s.warning_id === w.id && s.signature_step === "hr_manager_ack") && !signatures.some(s => s.warning_id === w.id && s.signature_step === "executive_ack") && <button className="table-action" onClick={() => requestSignature(w.id,4)}>ลงนามผู้บริหาร</button>}{profile.role === "employee" && profile.employee_id === w.employee_id && w.status === "issued" && signatures.some(s => s.warning_id === w.id && s.signature_step === "issuer") && signatures.some(s => s.warning_id === w.id && s.signature_step === "hr_manager_ack") && (!w.executive_ack_required || signatures.some(s => s.warning_id === w.id && s.signature_step === "executive_ack")) && !signatures.some(s => s.warning_id === w.id && s.signature_step === "employee_ack") && <button className="table-action" onClick={() => requestSignature(w.id,1)}>ลงนามรับทราบ</button>}</td></tr>)}</tbody></table>{!filtered.length && <EmptyState title="ยังไม่มีหนังสือเตือน" detail="รายการที่สร้างจะแสดงในตารางนี้" />}</div>
     {signatureTarget && <SignaturePadDialog signerName={profile.full_name} stepLabel={({issuer:"ผู้ออกหนังสือเตือน",hr_manager_ack:"ผู้จัดการฝ่ายทรัพยากรบุคคล",executive_ack:"ผู้บริหารรับทราบ",employee_ack:"พนักงานรับทราบ"} as Record<string,string>)[signatureTarget.step]} busy={signatureBusy} onCancel={()=>setSignatureTarget(null)} onConfirm={data=>void sign(signatureTarget.warningId,signatureTarget.step,data)}/>}
-    {previewWarning && <WarningDocumentPreview warning={previewWarning} signatures={signatures} companyName={companyName} employees={employees} regulations={regulations} regulationDocuments={regulationDocuments} regulationCategories={regulationCategories} profiles={profiles} role={profile.role} onSignatureRequest={index=>{const step=({1:"employee_ack",2:"issuer",3:"hr_manager_ack",4:"executive_ack"} as Record<number,string>)[index];setSignatureTarget({warningId:previewWarning.id,step});}} onClose={()=>setPreviewWarning(null)}/>}
+    {previewWarning && <WarningDocumentPreview warning={previewWarning} signatures={signatures} companyName={companyName} employees={employees} regulations={regulations} regulationDocuments={regulationDocuments} regulationCategories={regulationCategories} profiles={profiles} role={profile.role} onSignatureRequest={index=>requestSignature(previewWarning.id,index)} onClose={()=>setPreviewWarning(null)}/>}
   </>;
 }
 
