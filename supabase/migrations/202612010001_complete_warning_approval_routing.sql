@@ -12,8 +12,8 @@ AS $$
 DECLARE
   v_company_id uuid;
 BEGIN
-  SELECT w.company_id, w.status
-    INTO v_company_id, STRICT
+  SELECT w.company_id
+    INTO v_company_id
     FROM public.warning_cases w
    WHERE w.id = NEW.warning_id;
 
