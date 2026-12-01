@@ -13,6 +13,7 @@ const companyLogoData = {
 };
 function logoForCompany(name: string): string {
   const n = String(name || "").toUpperCase();
+  if (n.includes("STAR LIVE")) return "/company-logos/star-live.svg";
   if (n.includes("FLYING FISH")) return companyLogoData.FLYINGFISH;
   if (n.includes("IAMDP") || n.includes("I AM D P")) return companyLogoData.IAMDP;
   if (n.includes("LUMERICX") || n.includes("LUMÉRIX")) return companyLogoData.LUMERICX;
