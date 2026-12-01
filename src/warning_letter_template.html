@@ -185,10 +185,10 @@
             <!-- 1. ส่วนหัวเอกสาร (Header) -->
             <header class="border-b-2 border-slate-800 pb-3 mb-4 flex justify-between items-start gap-4">
                 <!-- โลโก้และข้อมูลบริษัท -->
-                <div class="flex items-start gap-3.5 flex-1">
+                <div class="flex items-center gap-3.5 flex-1 min-w-0">
                     <!-- พื้นที่โลโก้ (คลิกเพื่ออัปโหลดโลโก้บริษัทได้) -->
-                    <div onclick="document.getElementById('logoInput').click()" title="คลิกเพื่อเปลี่ยนโลโก้บริษัท" class="w-16 h-16 rounded-lg border border-dashed border-slate-400 flex flex-col items-center justify-center text-slate-400 hover:border-blue-500 hover:text-blue-500 cursor-pointer overflow-hidden shrink-0 bg-slate-50 relative group">
-                        <img id="companyLogoPreview" src="" alt="Logo" class="hidden w-full h-full object-contain">
+                    <div title="โลโก้บริษัทผู้ออกหนังสือ" class="w-[132px] h-[54px] flex items-center justify-center overflow-hidden shrink-0 bg-white relative">
+                        <img id="companyLogoPreview" src="" alt="โลโก้บริษัทผู้ออกหนังสือ" class="hidden w-full h-full object-contain">
                         <div id="logoPlaceholder" class="text-center p-1">
                             <i class="fa-regular fa-building text-lg"></i>
                             <span class="block text-[9px] leading-tight mt-0.5">โลโก้บริษัท</span>
