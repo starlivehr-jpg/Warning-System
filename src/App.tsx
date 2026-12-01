@@ -104,7 +104,7 @@ function AuthScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }) 
   }
 
   return <main className="login-wrap"><section className="login-card">
-    <div className="login-brand-logo"><img src="/company-logos/star-live.svg" alt="STAR LIVE-S" /></div>
+    <div className="login-brand-logo" aria-label="STAR LIVE ONLINE"><span className="login-brand-wordmark">STAR LIVE <small>ONLINE</small></span></div>
     <p className="eyebrow">STAR LIVE ONLINE</p><h1>Warning System</h1>
     <p className="muted">ระบบบริหารจัดการหนังสือเตือนพนักงาน</p>
     <div className="auth-tabs"><button className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setError(""); setNotice(""); }}>เข้าสู่ระบบ</button><button className={mode === "signup" ? "selected" : ""} onClick={() => { setMode("signup"); setError(""); setNotice(""); }}>สร้างบัญชีผู้ใช้งาน</button></div>
@@ -117,7 +117,7 @@ function AuthScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }) 
       {mode === "login" && <button type="button" className="text-btn forgot-password" disabled={resetBusy} onClick={() => void requestPasswordReset()}>{resetBusy ? "กำลังส่งลิงก์..." : "ลืมรหัสผ่าน? ส่งลิงก์ยืนยันทางอีเมล"}</button>}
     </form>
     <p className="login-foot">การสร้างบัญชีใหม่จะได้รับสิทธิ์เริ่มต้นเป็นผู้ดูข้อมูลเท่านั้น</p>
-  </section></main>;
+  </section><footer className="app-footer no-print"><div>© 2026 Siam HRBP Soft· WARNING SYSTEM PRO (V1.0) &nbsp;| ติดต่อผู้พัฒนา LINE ID: <a href="https://line.me/ti/p/~dj_nodoubt" target="_blank" rel="noopener noreferrer">dj_nodoubt</a></div></footer></main>;
 }
 
 function App() {
@@ -301,7 +301,7 @@ function PasswordRecoveryScreen({ onDone }: { onDone: () => void }) {
     if (updateError) setError("เปลี่ยนรหัสผ่านไม่สำเร็จ: " + updateError.message);
     else { setNotice("เปลี่ยนรหัสผ่านสำเร็จ"); onDone(); }
   }
-  return <main className="login-wrap"><section className="login-card"><div className="brand-mark"><ShieldCheck size={30} /></div><p className="eyebrow">ACCOUNT SECURITY</p><h1>ตั้งรหัสผ่านใหม่</h1><p className="muted">ยืนยันอีเมลจากลิงก์ที่ได้รับก่อนตั้งรหัสผ่านใหม่</p><form className="login-form" onSubmit={submit}><label>รหัสผ่านใหม่<div className="password-field"><input type={showPassword ? "text" : "password"} minLength={8} required value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" /><button type="button" className="password-toggle" onClick={() => setShowPassword(v => !v)}>{showPassword ? "ซ่อน" : "แสดง"}</button></div></label><label>ยืนยันรหัสผ่าน<input type={showPassword ? "text" : "password"} minLength={8} required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} autoComplete="new-password" /></label>{error && <p className="error-text">{error}</p>}{notice && <p className="success-text">{notice}</p>}<button className="primary-btn" disabled={busy}>{busy ? "กำลังบันทึก..." : "บันทึกรหัสผ่านใหม่"}</button></form></section></main>;
+  return <main className="login-wrap"><section className="login-card"><div className="brand-mark"><ShieldCheck size={30} /></div><p className="eyebrow">ACCOUNT SECURITY</p><h1>ตั้งรหัสผ่านใหม่</h1><p className="muted">ยืนยันอีเมลจากลิงก์ที่ได้รับก่อนตั้งรหัสผ่านใหม่</p><form className="login-form" onSubmit={submit}><label>รหัสผ่านใหม่<div className="password-field"><input type={showPassword ? "text" : "password"} minLength={8} required value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" /><button type="button" className="password-toggle" onClick={() => setShowPassword(v => !v)}>{showPassword ? "ซ่อน" : "แสดง"}</button></div></label><label>ยืนยันรหัสผ่าน<input type={showPassword ? "text" : "password"} minLength={8} required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} autoComplete="new-password" /></label>{error && <p className="error-text">{error}</p>}{notice && <p className="success-text">{notice}</p>}<button className="primary-btn" disabled={busy}>{busy ? "กำลังบันทึก..." : "บันทึกรหัสผ่านใหม่"}</button></form></section><footer className="app-footer no-print"><div>© 2026 Siam HRBP Soft· WARNING SYSTEM PRO (V1.0) &nbsp;| ติดต่อผู้พัฒนา LINE ID: <a href="https://line.me/ti/p/~dj_nodoubt" target="_blank" rel="noopener noreferrer">dj_nodoubt</a></div></footer></main>;
 }
 
 function BootstrapAdmin({ onDone }: { onDone: () => Promise<void> }) {
