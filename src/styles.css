@@ -462,3 +462,9 @@
   .topbar-company-logo{width:66px;height:36px;padding:2px}
   .login-brand-logo{width:min(100%,250px);height:82px}
 }
+
+/* Login branding fallback and fixed login footer */
+.login-wrap{padding-bottom:72px}
+.login-brand-wordmark{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:#f28a16;font-family:Inter,Arial,sans-serif;font-size:30px;font-weight:800;letter-spacing:1.2px;line-height:1}
+.login-brand-wordmark small{margin-top:5px;color:#173653;font-size:12px;font-weight:700;letter-spacing:4px}
+@media(max-width:700px){.login-brand-wordmark{font-size:26px}.login-brand-wordmark small{font-size:11px}}
