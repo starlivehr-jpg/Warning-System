@@ -46,7 +46,7 @@ export default function WarningLetterFields(props:Props){
     <label>แนวทางดำเนินการ / คำสั่งให้ปรับปรุงแก้ไข<textarea rows={2} value={value.proposed_action} onChange={e=>patch({proposed_action:e.target.value})}/></label>
    </div>
    <div className="source-workflow-row">
-    <label>ผู้อนุมัติ (ไม่บังคับ)<select value={value.approver_id} onChange={e=>patch({approver_id:e.target.value})}><option value="">บันทึกเป็นฉบับร่าง</option>{approvers.map(p=><option key={p.id} value={p.id}>{p.full_name} · {p.role}</option>)}</select></label>
+    <label>ผู้จัดการ HR ผู้รับคำขออนุมัติ<select value={value.approver_id} onChange={e=>patch({approver_id:e.target.value})}><option value="">เลือกผู้จัดการ HR</option>{approvers.map(p=><option key={p.id} value={p.id}>{p.full_name} · ผู้จัดการทรัพยากรบุคคล</option>)}</select><small>เมื่อกด “บันทึกและส่งอนุมัติ” รายการจะเข้าสู่เมนูรออนุมัติของผู้จัดการ HR ที่เลือก</small></label>
     <label className="source-exec-control"><input type="checkbox" checked={value.executive_ack_required} disabled={role!=="hr_officer"&&role!=="system_admin"} onChange={e=>patch({executive_ack_required:e.target.checked})}/> กำหนดให้ผู้บริหารลงนามรับทราบ</label>
    </div>
    <label className="source-evidence-control">แนบหลักฐานเพิ่มเติม (PDF / JPG / PNG ไม่เกิน 10 MB)<input type="file" accept=".pdf,image/jpeg,image/png" onChange={e=>onEvidenceChange(e.target.files?.[0]||null)}/>{evidenceName&&<small>{evidenceName}</small>}</label>
