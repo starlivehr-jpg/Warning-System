@@ -62,6 +62,23 @@ const levelLabels: Record<string, string> = {
   written_2: "หนังสือเตือนครั้งที่ 2", final_written: "หนังสือเตือนขั้นสุดท้าย",
 };
 
+function getCompanyBrand(company?: Company | null) {
+  const key = `${company?.company_code || ""} ${company?.company_name || ""}`.toLowerCase();
+  if (key.includes("iamdp") || key.includes("i am d p")) {
+    return { name: company?.company_name || "IAMDP CO., LTD.", shortName: "IAMDP", logo: "/company-logos/iamdp.svg", monogram: "ID" };
+  }
+  if (key.includes("lumericx") || key.includes("lumerix")) {
+    return { name: company?.company_name || "LUMÉRIX", shortName: "LUMÉRIX", logo: "/company-logos/lumerix.svg", monogram: "LX" };
+  }
+  if (key.includes("flying fish") || key.includes("flyingfish")) {
+    return { name: company?.company_name || "FLYING FISH", shortName: "FLYING FISH", logo: "/company-logos/flying-fish.svg", monogram: "FF" };
+  }
+  if (key.includes("thaiteli")) {
+    return { name: company?.company_name || "THAITELI", shortName: "THAITELI", logo: "", monogram: "TT" };
+  }
+  return { name: company?.company_name || "STAR LIVE ONLINE CO., LTD.", shortName: "STAR LIVE-S", logo: "/company-logos/star-live.svg", monogram: "SL" };
+}
+
 function AuthScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }) {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
@@ -103,7 +120,7 @@ function AuthScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }) 
   }
 
   return <main className="login-wrap"><section className="login-card">
-    <div className="brand-mark"><ShieldCheck size={30} /></div>
+    <div className="login-brand-logo"><img src="/company-logos/star-live.svg" alt="STAR LIVE-S" /></div>
     <p className="eyebrow">STAR LIVE ONLINE</p><h1>Warning System</h1>
     <p className="muted">ระบบบริหารจัดการหนังสือเตือนพนักงาน</p>
     <div className="auth-tabs"><button className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setError(""); setNotice(""); }}>เข้าสู่ระบบ</button><button className={mode === "signup" ? "selected" : ""} onClick={() => { setMode("signup"); setError(""); setNotice(""); }}>สร้างบัญชีผู้ใช้งาน</button></div>
@@ -230,6 +247,8 @@ function App() {
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 3500); };
   async function signOut() { await supabase?.auth.signOut(); setSession(null); setProfile(null); }
   const active = navItems.find(item => item.id === section);
+  const activeCompany = companies.find(company => company.id === activeCompanyId) || null;
+  const activeBrand = getCompanyBrand(activeCompany);
   const canManage = profile?.is_active && (profile.role === "system_admin" || profile.role === "hr_officer");
   const isAdmin = profile?.is_active && profile.role === "system_admin";
 
@@ -259,15 +278,15 @@ function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand"><div className="brand-mark small"><ShieldCheck size={22} /></div><div><strong>STAR LIVE</strong><span>WARNING SYSTEM</span></div></div>
+      <div className="brand company-brand"><div className="company-logo-frame sidebar-company-logo">{activeBrand.logo ? <img src={activeBrand.logo} alt={activeBrand.name} /> : <span className="company-monogram">{activeBrand.monogram}</span>}</div><div className="brand-copy"><strong>{activeBrand.shortName}</strong><span>WARNING SYSTEM</span></div></div>
       <div className="workspace-label">WORKSPACE</div>
       <nav>{navItems.map(item => <button key={item.id} className={section === item.id ? "nav-item active" : "nav-item"} onClick={() => navigate(item.id)}><item.icon size={18} /><span>{item.label}</span>{item.id === "approvals" && approvals.filter(a => a.decision === "pending").length > 0 && <span className="pending-count">{approvals.filter(a => a.decision === "pending").length}</span>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="security-note"><ShieldCheck size={17} /><span>ระบบรักษาความปลอดภัย</span></div><button className="nav-item" onClick={signOut}><LogOut size={18} /><span>ออกจากระบบ</span></button></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div className="mobile-brand">STAR LIVE <span>/ WARNING</span></div><div className="top-search"><Search size={17} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหาข้อมูลในระบบ..." /></div>{companies.length > 1 && <select className="company-switcher" aria-label="เลือกบริษัท" value={activeCompanyId} onChange={e => setActiveCompanyId(e.target.value)}>{companies.map(company => <option key={company.id} value={company.id}>{company.company_name}</option>)}</select>}<button className="icon-btn" onClick={() => void loadData()} aria-label="รีเฟรช"><RefreshCw size={17} /></button><div className="user-chip"><div className="avatar">{profile.full_name.slice(0, 1)}</div><div><strong>{profile.full_name}</strong><span>{roleLabels[profile.role]}</span></div><ChevronDown size={15} /></div></header>
+      <header className="topbar"><div className="mobile-brand">{activeBrand.shortName} <span>/ WARNING</span></div><div className="top-search"><Search size={17} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหาข้อมูลในระบบ..." /></div>{companies.length > 1 && <select className="company-switcher" aria-label="เลือกบริษัท" value={activeCompanyId} onChange={e => setActiveCompanyId(e.target.value)}>{companies.map(company => <option key={company.id} value={company.id}>{company.company_name}</option>)}</select>}<div className="topbar-company-logo" title={activeBrand.name}>{activeBrand.logo ? <img src={activeBrand.logo} alt={activeBrand.name} /> : <span className="company-monogram">{activeBrand.monogram}</span>}</div><button className="icon-btn" onClick={() => void loadData()} aria-label="รีเฟรช"><RefreshCw size={17} /></button><div className="user-chip"><div className="avatar">{profile.full_name.slice(0, 1)}</div><div><strong>{profile.full_name}</strong><span>{roleLabels[profile.role]}</span></div><ChevronDown size={15} /></div></header>
       <section className="page-content">
-        <div className="page-heading"><div><p className="eyebrow">HUMAN RESOURCES / WARNING MANAGEMENT</p><h1>{active?.label}</h1><p className="muted">จัดการข้อมูลและติดตามกระบวนการด้านวินัยพนักงานอย่างเป็นระบบ</p></div><div className="date-chip">{companies.find(company => company.id === activeCompanyId)?.company_name || "บริษัทที่เลือก"}</div></div>
+        <div className="page-heading"><div><p className="eyebrow">HUMAN RESOURCES / WARNING MANAGEMENT</p><h1>{active?.label}</h1><p className="muted">จัดการข้อมูลและติดตามกระบวนการด้านวินัยพนักงานอย่างเป็นระบบ</p></div><div className="date-chip company-date-chip">{activeBrand.name}</div></div>
         {error && <div className="inline-error">{error}</div>}
         {section === "overview" && <Overview employees={employees} warnings={warnings} approvals={approvals} onGo={navigate} />}
         {section === "employees" && <EmployeesModule companyId={activeCompanyId} companies={companies} onCompanyChange={setActiveCompanyId} employees={employees} departments={departments} canManage={!!canManage} query={search} userId={session.user.id} onSaved={() => { notify("บันทึกข้อมูลพนักงานแล้ว"); void loadData(); }} />}
