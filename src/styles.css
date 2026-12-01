@@ -422,3 +422,29 @@
 @media(max-width:900px){.source-regulation-search-row,.source-regulation-options{grid-template-columns:1fr}}
 
 .source-regulation-search-row{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(240px,1.2fr);gap:10px;align-items:end;margin-bottom:10px}.source-regulation-search-row label{display:flex;flex-direction:column;gap:5px;min-width:0}.source-regulation-options{max-height:360px;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:2px}.source-regulation-options>label{display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid #dbe3ee;border-radius:8px;background:#fff;min-width:0}.source-regulation-options>label>input{flex:none;margin-top:3px}.source-regulation-options>label>span{display:flex;flex-direction:column;gap:5px;min-width:0}.source-regulation-options b{font-size:13px;color:#163b61}.source-regulation-options small{font-size:10px;color:#64748b}.source-regulation-options em{font-size:12px;line-height:1.55;color:#334155;font-style:normal;white-space:normal;overflow-wrap:anywhere}@media(max-width:900px){.source-regulation-search-row,.source-regulation-options{grid-template-columns:1fr}}
+
+
+/* Company-aware brand identity */
+.company-brand{align-items:center;gap:10px;padding:0 6px 30px}
+.company-logo-frame{display:flex;align-items:center;justify-content:center;flex:0 0 auto;background:#fff;border:1px solid #e8edf3;border-radius:10px;overflow:hidden}
+.sidebar-company-logo{width:58px;height:46px;padding:4px}
+.sidebar-company-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.brand-copy{min-width:0}
+.brand-copy strong{display:block;color:#fff;font:800 11px Inter,sans-serif;letter-spacing:.5px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.brand-copy span{display:block;color:#90a8bf;font:600 8px Inter,sans-serif;letter-spacing:1.2px;margin-top:4px}
+.company-monogram{display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(145deg,#ffab42,#ef6b2e);color:#fff;font:800 16px Inter,sans-serif;letter-spacing:.5px}
+.topbar-company-logo{width:64px;height:38px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:3px 5px;background:#fff;border:1px solid #e8edf3;border-radius:8px;overflow:hidden}
+.topbar-company-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.topbar-company-logo .company-monogram{border-radius:5px;font-size:13px}
+.login-brand-logo{width:min(100%,260px);height:86px;margin:0 auto 16px;padding:8px 12px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #edf0f4;border-radius:12px}
+.login-brand-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.company-date-chip{max-width:320px;white-space:normal;text-align:right}
+@media(max-width:700px){
+ .company-brand{padding:0 0 18px;gap:7px}
+ .sidebar-company-logo{width:42px;height:36px;padding:3px}
+ .brand-copy strong{font-size:9px}
+ .brand-copy span{font-size:7px;letter-spacing:.7px}
+ .topbar-company-logo{width:46px;height:32px;padding:2px}
+ .company-date-chip{max-width:180px;font-size:9px}
+ .login-brand-logo{height:72px;width:min(100%,220px)}
+}
