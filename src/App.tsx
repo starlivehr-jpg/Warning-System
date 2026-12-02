@@ -104,7 +104,7 @@ function AuthScreen({ onSignedIn }: { onSignedIn: (session: Session) => void }) 
   }
 
   return <main className="login-wrap"><section className="login-card">
-    <div className="login-brand-logo" aria-label="STAR LIVE-S"><img src="/company-logos/star-live.png" alt="STAR LIVE-S" /></div>
+    <div className="login-brand-logo" aria-label="STAR LIVE-S"><img src="/company-logos/star-live.svg" alt="STAR LIVE-S" /></div>
     <p className="eyebrow">STAR LIVE ONLINE</p><h1>Warning System</h1>
     <p className="muted">ระบบบริหารจัดการหนังสือเตือนพนักงาน</p>
     <div className="auth-tabs"><button className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setError(""); setNotice(""); }}>เข้าสู่ระบบ</button><button className={mode === "signup" ? "selected" : ""} onClick={() => { setMode("signup"); setError(""); setNotice(""); }}>สร้างบัญชีผู้ใช้งาน</button></div>
@@ -260,13 +260,13 @@ function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand company-brand"><div className="company-logo-frame sidebar-company-logo"><img src="/company-logos/star-live.png" alt="STAR LIVE-S" /></div><div className="brand-copy"><strong>STAR LIVE-S</strong><span>WARNING SYSTEM</span></div></div>
+      <div className="brand company-brand"><div className="company-logo-frame sidebar-company-logo"><img src="/company-logos/star-live.svg" alt="STAR LIVE-S" /></div><div className="brand-copy"><strong>STAR LIVE-S</strong><span>WARNING SYSTEM</span></div></div>
       <div className="workspace-label">WORKSPACE</div>
       <nav>{navItems.map(item => <button key={item.id} className={section === item.id ? "nav-item active" : "nav-item"} onClick={() => navigate(item.id)}><item.icon size={18} /><span>{item.label}</span>{item.id === "approvals" && approvals.filter(a => a.decision === "pending").length > 0 && <span className="pending-count">{approvals.filter(a => a.decision === "pending").length}</span>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="security-note"><ShieldCheck size={17} /><span>ระบบรักษาความปลอดภัย</span></div><button className="nav-item" onClick={signOut}><LogOut size={18} /><span>ออกจากระบบ</span></button></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div className="mobile-brand">STAR LIVE-S <span>/ WARNING</span></div><div className="top-search"><Search size={17} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหาข้อมูลในระบบ..." /></div>{companies.length > 1 && <select className="company-switcher" aria-label="เลือกบริษัท" value={activeCompanyId} onChange={e => setActiveCompanyId(e.target.value)}>{companies.map(company => <option key={company.id} value={company.id}>{company.company_name}</option>)}</select>}<div className="topbar-company-logo" title="STAR LIVE-S"><img src="/company-logos/star-live.png" alt="STAR LIVE-S" /></div><button className="icon-btn" onClick={() => void loadData()} aria-label="รีเฟรช"><RefreshCw size={17} /></button><div className="user-chip"><div className="avatar">{profile.full_name.slice(0, 1)}</div><div><strong>{profile.full_name}</strong><span>{roleLabels[profile.role]}</span></div><ChevronDown size={15} /></div></header>
+      <header className="topbar"><div className="mobile-brand">STAR LIVE-S <span>/ WARNING</span></div><div className="top-search"><Search size={17} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหาข้อมูลในระบบ..." /></div>{companies.length > 1 && <select className="company-switcher" aria-label="เลือกบริษัท" value={activeCompanyId} onChange={e => setActiveCompanyId(e.target.value)}>{companies.map(company => <option key={company.id} value={company.id}>{company.company_name}</option>)}</select>}<div className="topbar-company-logo" title="STAR LIVE-S"><img src="/company-logos/star-live.svg" alt="STAR LIVE-S" /></div><button className="icon-btn" onClick={() => void loadData()} aria-label="รีเฟรช"><RefreshCw size={17} /></button><div className="user-chip"><div className="avatar">{profile.full_name.slice(0, 1)}</div><div><strong>{profile.full_name}</strong><span>{roleLabels[profile.role]}</span></div><ChevronDown size={15} /></div></header>
       <section className="page-content">
         <div className="page-heading"><div><p className="eyebrow">HUMAN RESOURCES / WARNING MANAGEMENT</p><h1>{active?.label}</h1><p className="muted">จัดการข้อมูลและติดตามกระบวนการด้านวินัยพนักงานอย่างเป็นระบบ</p></div><div className="date-chip company-date-chip">{companies.find(c => c.id === activeCompanyId)?.company_name || "บริษัทที่เลือก"}</div></div>
         {error && <div className="inline-error">{error}</div>}
