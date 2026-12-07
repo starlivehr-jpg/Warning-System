@@ -62,7 +62,7 @@ Deno.serve(async (req: Request) => {
     if (password.length < 8) return json(400, { error: "Password must be at least 8 characters" });
     if (!fullName) return json(400, { error: "Full name is required" });
     if (!allowedRoles.includes(role)) return json(400, { error: "Unsupported role" });
-    if (role === "employee" && !employeeId) return json(400, { error: "Employee account must be linked to an employee record" });
+    if (["employee", "supervisor"].includes(role) && !employeeId) return json(400, { error: "Employee and supervisor accounts must be linked to an employee record" });
     if (!companyIds.length) return json(400, { error: "At least one company must be assigned" });
 
     const { data: companyRows, error: companyError } = await admin
