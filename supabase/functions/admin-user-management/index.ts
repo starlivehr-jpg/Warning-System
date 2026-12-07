@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
     const role = String(body.role || "viewer");
     const employeeId = body.employee_id ? String(body.employee_id) : null;
     const companyIds = Array.isArray(body.company_ids) ? [...new Set(body.company_ids.map(String))] : [];
-    const allowedRoles = ["hr_officer", "approver", "viewer", "supervisor", "hr_manager", "executive", "employee"];
+    const allowedRoles = ["hr_officer", "hr_leader", "approver", "viewer", "supervisor", "hr_manager", "executive", "employee"];
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { error: "Valid email is required" });
     if (password.length < 8) return json(400, { error: "Password must be at least 8 characters" });
