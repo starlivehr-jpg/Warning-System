@@ -339,8 +339,9 @@ AS $$
        AND (
          p.role::text = ANY (ARRAY[
            'system_admin','hr_officer','hr_leader','hr_manager','approver','viewer',
-           'supervisor','executive'
+           'executive'
          ])
+         OR (p.role::text = 'supervisor' AND private.is_supervisor_for_employee(w.employee_id, w.company_id))
          OR (p.role::text = 'employee' AND p.employee_id = w.employee_id)
        )
   );
@@ -357,8 +358,12 @@ DECLARE
   v_new text;
 BEGIN
   v_definition := pg_get_functiondef('private.sign_warning(uuid,text,text,text)'::regprocedure);
-  v_old := 'if v_role::text not in (''supervisor'',''hr_officer'') then raise exception ''Only supervisor or HR officer can sign as issuer''; end if;';
-  v_new := 'if v_role::text not in (''supervisor'',''hr_officer'',''hr_leader'',''hr_manager'',''system_admin'') then raise exception ''This role cannot sign as warning issuer''; end if;';
+  v_old := 'if v_role::text not in (''supervisor'',''hr_officer'') then
+      raise exception ''Only supervisor or HR officer can sign as issuer'';
+    end if;';
+  v_new := 'if v_role::text not in (''supervisor'',''hr_officer'',''hr_leader'',''hr_manager'',''system_admin'') then
+      raise exception ''This role cannot sign as warning issuer'';
+    end if;';
   IF position(v_old IN v_definition) = 0 THEN
     RAISE EXCEPTION 'Could not locate issuer-role guard in private.sign_warning';
   END IF;
