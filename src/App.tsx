@@ -413,11 +413,13 @@ function WarningsModule({ companyId, companies, warnings, employees, profiles, a
     if (!supabase || !canCreateDraftRevision(warning)) return;
     const confirmed = window.confirm("ฉบับร่างนี้มีลายเซ็นอิเล็กทรอนิกส์แล้ว จึงไม่สามารถแก้ไขเอกสารเดิมได้\n\nต้องการสร้างฉบับร่างใหม่จากข้อมูลฉบับนี้เพื่อแก้ไข โดยเก็บเอกสารและลายเซ็นเดิมไว้หรือไม่?");
     if (!confirmed) return;
+    const legacyMarker = "\n\n[ข้อบังคับที่เกี่ยวข้อง]\n";
+    const legacyParts = warning.incident_description.split(legacyMarker);
     const caseNumber = "WRN-" + new Date().toISOString().slice(0, 10).replaceAll("-", "") + "-" + Date.now().toString().slice(-6);
     const { error: copyError } = await supabase.from("warning_cases").insert({
       case_number: caseNumber, employee_id: warning.employee_id, company_id: warning.company_id,
       incident_date: warning.incident_date, incident_time: warning.incident_time, incident_location: warning.incident_location, category: warning.category,
-      incident_description: warning.incident_description, regulation_text: warning.regulation_text || null, employee_explanation: warning.employee_explanation, proposed_action: warning.proposed_action, warning_level: warning.warning_level,
+      incident_description: legacyParts[0], regulation_text: warning.regulation_text || legacyParts[1] || null, employee_explanation: warning.employee_explanation, proposed_action: warning.proposed_action, warning_level: warning.warning_level,
       executive_ack_required: !!warning.executive_ack_required, status: "draft", created_by: userId,
     });
     if (copyError) { window.alert("สร้างฉบับร่างใหม่ไม่สำเร็จ: " + copyError.message); return; }
