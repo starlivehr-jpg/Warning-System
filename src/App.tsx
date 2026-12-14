@@ -27,7 +27,7 @@ type Employee = {
 };
 type WarningCase = {
   id: string; case_number: string; employee_id: string; company_id: string; incident_date: string;
-  category: string; incident_description: string; warning_level: string; status: string; executive_ack_required?: boolean;
+  category: string; incident_description: string; regulation_text?: string | null; warning_level: string; status: string; executive_ack_required?: boolean;
   incident_time?: string | null; incident_location?: string | null; employee_explanation?: string | null; proposed_action?: string | null;
   created_at: string; created_by: string; employees?: { employee_code: string; first_name: string; last_name: string } | null;
   warning_attachments?: { id: string; storage_path: string; original_file_name: string }[];
@@ -193,8 +193,8 @@ function App() {
     }
     const [e, w, a, d, users, sigs, access, categories, documents, sections] = await Promise.all([
       supabase.from("employees").select("id,employee_code,first_name,last_name,company_id,department_id,job_title,status,employment_start_date,departments(name)").eq("company_id", selectedCompany).order("created_at", { ascending: false }),
-      supabase.from("warning_cases").select("id,case_number,employee_id,company_id,incident_date,incident_time,incident_location,category,incident_description,employee_explanation,proposed_action,warning_level,status,executive_ack_required,created_at,created_by,employees(employee_code,first_name,last_name),warning_attachments(id,storage_path,original_file_name)").eq("company_id", selectedCompany).order("created_at", { ascending: false }),
-      supabase.from("warning_approvals").select("id,warning_id,approver_id,decision,comments,warning_cases!inner(id,case_number,employee_id,company_id,incident_date,incident_time,incident_location,category,incident_description,employee_explanation,proposed_action,warning_level,status,executive_ack_required,created_at,employees(employee_code,first_name,last_name))").eq("warning_cases.company_id", selectedCompany).order("created_at", { ascending: false }),
+      supabase.from("warning_cases").select("id,case_number,employee_id,company_id,incident_date,incident_time,incident_location,category,incident_description,regulation_text,employee_explanation,proposed_action,warning_level,status,executive_ack_required,created_at,created_by,employees(employee_code,first_name,last_name),warning_attachments(id,storage_path,original_file_name)").eq("company_id", selectedCompany).order("created_at", { ascending: false }),
+      supabase.from("warning_approvals").select("id,warning_id,approver_id,decision,comments,warning_cases!inner(id,case_number,employee_id,company_id,incident_date,incident_time,incident_location,category,incident_description,regulation_text,employee_explanation,proposed_action,warning_level,status,executive_ack_required,created_at,employees(employee_code,first_name,last_name))").eq("warning_cases.company_id", selectedCompany).order("created_at", { ascending: false }),
       supabase.from("departments").select("id,name,company_id").eq("company_id", selectedCompany).eq("is_active", true).order("name"),
       supabase.from("profiles").select("id,full_name,role,is_active,employee_id,default_company_id").order("full_name"),
       supabase.from("warning_signatures").select("id,warning_id,company_id,signer_id,signature_step,signer_name,document_digest,signed_at").eq("company_id", selectedCompany).order("signed_at"),
@@ -376,7 +376,7 @@ function WarningDocumentPreview({ warning, signatures, approvals, companyName, e
   const issuerName=warningSignatures.find(s=>s.signature_step==="issuer")?.signer_name || profiles.find(p=>p.id===warning.created_by)?.full_name || "";
   const hrManagerName=warningSignatures.find(s=>s.signature_step==="hr_manager_ack")?.signer_name || profiles.find(p=>p.id===approval?.approver_id)?.full_name || "";
   const executiveName=warningSignatures.find(s=>s.signature_step==="executive_ack")?.signer_name || "";
-  const value:WarningLetterFormValue={employee_id:warning.employee_id,incident_date:warning.incident_date,incident_time:warning.incident_time||"",incident_location:warning.incident_location||"",category:warning.category,incident_description:parts[0],regulation_text:parts[1]||"",employee_explanation:warning.employee_explanation||"",proposed_action:warning.proposed_action||"",warning_level:warning.warning_level,approver_id:approval?.approver_id||"",executive_ack_required:!!warning.executive_ack_required};
+  const value:WarningLetterFormValue={employee_id:warning.employee_id,incident_date:warning.incident_date,incident_time:warning.incident_time||"",incident_location:warning.incident_location||"",category:warning.category,incident_description:parts[0],regulation_text:warning.regulation_text || parts[1] || "",employee_explanation:warning.employee_explanation||"",proposed_action:warning.proposed_action||"",warning_level:warning.warning_level,approver_id:approval?.approver_id||"",executive_ack_required:!!warning.executive_ack_required};
   return <div className="modal-backdrop document-backdrop"><section className="document-dialog source-document-dialog"><div className="document-toolbar no-print"><strong>หนังสือตักเตือน · {warning.case_number}</strong><button className="close-btn" onClick={onClose}><X size={17}/></button></div><WarningLetterFields value={value} onChange={()=>{}} employees={employees} regulations={regulations} documents={regulationDocuments} categories={regulationCategories} companyName={companyName} approvers={profiles} issuerName={issuerName} hrManagerName={hrManagerName} executiveName={executiveName} role={role} allowExport={["system_admin","hr_manager","hr_leader","hr_officer"].includes(role)} onEvidenceChange={()=>{}} warningId={warning.id} caseNumber={warning.case_number} createdAt={warning.created_at} signatures={warningSignatures} onSignatureRequest={onSignatureRequest} readOnly/></section></div>;
 }
 function WarningsModule({ companyId, companies, warnings, employees, profiles, approvals, companyAccess, canManage, profile, signatures, query, userId, regulations, regulationDocuments, regulationCategories, companyName, onSaved }: { companyId: string; companies: Company[]; warnings: WarningCase[]; employees: Employee[]; profiles: Profile[]; approvals: Approval[]; companyAccess: CompanyAccess[]; canManage: boolean; profile: Profile; signatures: any[]; query: string; userId: string; regulations: RegulationSection[]; regulationDocuments: RegulationDocument[]; regulationCategories: RegulationCategory[]; companyName: string; onSaved: () => void }) {
@@ -406,18 +406,20 @@ function WarningsModule({ companyId, companies, warnings, employees, profiles, a
     setEditingId(warning.id);
     const splitMarker = "\n\n[ข้อบังคับที่เกี่ยวข้อง]\n";
     const parts = warning.incident_description.split(splitMarker);
-    setForm({ employee_id: warning.employee_id, incident_date: warning.incident_date, incident_time: warning.incident_time || "", incident_location: warning.incident_location || "", category: warning.category, incident_description: parts[0], regulation_text: parts[1] || "", employee_explanation: warning.employee_explanation || "", proposed_action: warning.proposed_action || "", warning_level: warning.warning_level, approver_id: "", executive_ack_required: !!warning.executive_ack_required });
+    setForm({ employee_id: warning.employee_id, incident_date: warning.incident_date, incident_time: warning.incident_time || "", incident_location: warning.incident_location || "", category: warning.category, incident_description: parts[0], regulation_text: warning.regulation_text || parts[1] || "", employee_explanation: warning.employee_explanation || "", proposed_action: warning.proposed_action || "", warning_level: warning.warning_level, approver_id: "", executive_ack_required: !!warning.executive_ack_required });
     setEvidence(null); setError(""); setShowForm(true);
   }
   async function createEditableCopy(warning: WarningCase) {
     if (!supabase || !canCreateDraftRevision(warning)) return;
     const confirmed = window.confirm("ฉบับร่างนี้มีลายเซ็นอิเล็กทรอนิกส์แล้ว จึงไม่สามารถแก้ไขเอกสารเดิมได้\n\nต้องการสร้างฉบับร่างใหม่จากข้อมูลฉบับนี้เพื่อแก้ไข โดยเก็บเอกสารและลายเซ็นเดิมไว้หรือไม่?");
     if (!confirmed) return;
+    const legacyMarker = "\n\n[ข้อบังคับที่เกี่ยวข้อง]\n";
+    const legacyParts = warning.incident_description.split(legacyMarker);
     const caseNumber = "WRN-" + new Date().toISOString().slice(0, 10).replaceAll("-", "") + "-" + Date.now().toString().slice(-6);
     const { error: copyError } = await supabase.from("warning_cases").insert({
       case_number: caseNumber, employee_id: warning.employee_id, company_id: warning.company_id,
       incident_date: warning.incident_date, incident_time: warning.incident_time, incident_location: warning.incident_location, category: warning.category,
-      incident_description: warning.incident_description, employee_explanation: warning.employee_explanation, proposed_action: warning.proposed_action, warning_level: warning.warning_level,
+      incident_description: legacyParts[0], regulation_text: warning.regulation_text || legacyParts[1] || null, employee_explanation: warning.employee_explanation, proposed_action: warning.proposed_action, warning_level: warning.warning_level,
       executive_ack_required: !!warning.executive_ack_required, status: "draft", created_by: userId,
     });
     if (copyError) { window.alert("สร้างฉบับร่างใหม่ไม่สำเร็จ: " + copyError.message); return; }
@@ -446,7 +448,7 @@ function WarningsModule({ companyId, companies, warnings, employees, profiles, a
       if (!target || !canEditDraft(target)) { setError("ไม่มีสิทธิ์แก้ไข หรือหนังสือเตือนไม่อยู่ในสถานะฉบับร่างแล้ว"); setBusy(false); return; }
       const { data: updatedWarning, error: updateError } = await supabase.from("warning_cases").update({
         employee_id: form.employee_id, company_id: companyId, incident_date: form.incident_date, incident_time: form.incident_time || null, incident_location: form.incident_location || null,
-        category: form.category, incident_description: form.incident_description + (form.regulation_text ? "\n\n[ข้อบังคับที่เกี่ยวข้อง]\n" + form.regulation_text : ""), employee_explanation: form.employee_explanation || null, proposed_action: form.proposed_action || null,
+        category: form.category, incident_description: form.incident_description, regulation_text: form.regulation_text || null, employee_explanation: form.employee_explanation || null, proposed_action: form.proposed_action || null,
         warning_level: form.warning_level,
         executive_ack_required: profile.role === "hr_officer" || profile.role === "system_admin" ? form.executive_ack_required : false,
         status: submitForApproval ? "pending_approval" : "draft", updated_by: userId, updated_at: new Date().toISOString(),
@@ -456,7 +458,7 @@ function WarningsModule({ companyId, companies, warnings, employees, profiles, a
       const caseNumber = "WRN-" + new Date().toISOString().slice(0, 10).replaceAll("-", "") + "-" + Date.now().toString().slice(-6);
       const { data, error: insertError } = await supabase.from("warning_cases").insert({
         case_number: caseNumber, employee_id: form.employee_id, company_id: companyId, incident_date: form.incident_date, incident_time: form.incident_time || null, incident_location: form.incident_location || null,
-        category: form.category, incident_description: form.incident_description + (form.regulation_text ? "\n\n[ข้อบังคับที่เกี่ยวข้อง]\n" + form.regulation_text : ""), employee_explanation: form.employee_explanation || null, proposed_action: form.proposed_action || null,
+        category: form.category, incident_description: form.incident_description, regulation_text: form.regulation_text || null, employee_explanation: form.employee_explanation || null, proposed_action: form.proposed_action || null,
         warning_level: form.warning_level, executive_ack_required: profile.role === "hr_officer" || profile.role === "system_admin" ? form.executive_ack_required : false,
         status: submitForApproval ? "pending_approval" : "draft", created_by: userId,
       }).select("id").single();
