@@ -192,6 +192,12 @@ function App() {
       setLoading(false);
       return;
     }
+    const centralManagerResult = await supabase.rpc("get_central_hr_manager_for_company", { p_company_id: selectedCompany });
+    const centralManager = centralManagerResult.data as {
+      profile_id: string; full_name: string; role: Role; is_active: boolean; employee_id: string; default_company_id: string;
+      job_title: string | null; employee_code: string; first_name: string; last_name: string; company_id: string;
+      department_id: string | null; status: string; employment_start_date: string | null;
+    } | null;
     const [e, w, a, d, users, sigs, access, categories, documents, sections] = await Promise.all([
       supabase.from("employees").select("id,employee_code,first_name,last_name,company_id,department_id,job_title,status,employment_start_date,departments(name)").eq("company_id", selectedCompany).order("created_at", { ascending: false }),
       supabase.from("warning_cases").select("id,case_number,employee_id,company_id,incident_date,incident_time,incident_location,category,incident_description,regulation_text,employee_explanation,proposed_action,warning_level,status,executive_ack_required,created_at,created_by,employees(employee_code,first_name,last_name),warning_attachments(id,storage_path,original_file_name)").eq("company_id", selectedCompany).order("created_at", { ascending: false }),
@@ -205,25 +211,34 @@ function App() {
       supabase.from("regulation_sections").select("id,document_id,company_id,category_code,section_number,heading,content_text,source_page,sort_order").order("sort_order"),
     ]);
     setEmployees((e.data || []) as unknown as Employee[]);
+    if (centralManagerResult.error) setError("โหลดบัญชีผู้จัดการ HR กลางไม่สำเร็จ: " + centralManagerResult.error.message);
+    const centralProfile: Profile | null = centralManager ? {
+      id: centralManager.profile_id, full_name: centralManager.full_name, role: centralManager.role,
+      is_active: centralManager.is_active, employee_id: centralManager.employee_id,
+      default_company_id: centralManager.default_company_id,
+    } : null;
+    const centralEmployee: Employee | null = centralManager ? {
+      id: centralManager.employee_id, employee_code: centralManager.employee_code, first_name: centralManager.first_name,
+      last_name: centralManager.last_name, company_id: centralManager.company_id, department_id: centralManager.department_id,
+      job_title: centralManager.job_title, status: centralManager.status, employment_start_date: centralManager.employment_start_date,
+    } : null;
     if (p.data?.role === "system_admin") {
       const allEmployeeResult = await supabase.from("employees").select("id,employee_code,first_name,last_name,company_id,department_id,job_title,status,employment_start_date,departments(name)").order("created_at", { ascending: false });
-      setAllEmployees((allEmployeeResult.data || []) as unknown as Employee[]);
+      const allCompanyEmployees = (allEmployeeResult.data || []) as unknown as Employee[];
+      setAllEmployees(centralEmployee && !allCompanyEmployees.some(employee => employee.id === centralEmployee.id)
+        ? [...allCompanyEmployees, centralEmployee] : allCompanyEmployees);
       if (allEmployeeResult.error) setError("โหลดทะเบียนพนักงานทุกบริษัทไม่สำเร็จ: " + allEmployeeResult.error.message);
     } else {
-      const centralHrEmployeeResult = await supabase.from("employees")
-        .select("id,employee_code,first_name,last_name,company_id,department_id,job_title,status,employment_start_date,departments(name)")
-        .eq("employee_code", "ST68037").maybeSingle();
       const companyEmployees = (e.data || []) as unknown as Employee[];
-      const centralHrEmployee = centralHrEmployeeResult.data as unknown as Employee | null;
-      setAllEmployees(centralHrEmployee && !companyEmployees.some(employee => employee.id === centralHrEmployee.id)
-        ? [...companyEmployees, centralHrEmployee]
-        : companyEmployees);
-      if (centralHrEmployeeResult.error) setError("โหลดข้อมูลผู้จัดการ HR กลางไม่สำเร็จ: " + centralHrEmployeeResult.error.message);
+      setAllEmployees(centralEmployee && !companyEmployees.some(employee => employee.id === centralEmployee.id)
+        ? [...companyEmployees, centralEmployee] : companyEmployees);
     }
     setWarnings((w.data || []) as unknown as WarningCase[]);
     setApprovals((a.data || []) as unknown as Approval[]);
     setDepartments((d.data || []) as Department[]);
-    setProfiles((users.data || []) as Profile[]);
+    const loadedProfiles = (users.data || []) as Profile[];
+    setProfiles(centralProfile && !loadedProfiles.some(item => item.id === centralProfile.id)
+      ? [...loadedProfiles, centralProfile] : loadedProfiles);
     const signatureArtifacts = await supabase.from("warning_signature_artifacts").select("signature_id,signature_data");
     const signatureImageById = new Map((signatureArtifacts.data || []).map(item => [item.signature_id, item.signature_data]));
     setSignatures(((sigs.data || []) as any[]).map(item => ({ ...item, signature_data: signatureImageById.get(item.id) || null })));
@@ -405,8 +420,7 @@ function WarningsModule({ companyId, companies, warnings, employees, signerEmplo
   const [evidence, setEvidence] = useState<File | null>(null);
   const centralHrEmployee = signerEmployees.find(employee => employee.employee_code === "ST68037");
   const centralHrManager = profiles.find(p => p.is_active && p.role === "hr_manager" && p.employee_id === centralHrEmployee?.id);
-  const hasCentralHrAccess = !!centralHrManager && (centralHrManager.default_company_id === companyId || companyAccess.some(a => a.profile_id === centralHrManager.id && a.company_id === companyId));
-  const centralHrApprovers = hasCentralHrAccess ? [centralHrManager!] : [];
+  const centralHrApprovers = centralHrManager ? [centralHrManager] : [];
   const emptyForm = (): WarningLetterFormValue => ({ employee_id: "", incident_date: bangkokToday(), incident_time: "", incident_location: "", category: "", incident_description: "", employee_explanation: "", proposed_action: "", regulation_text: "", warning_level: profile.role === "supervisor" ? "verbal" : "written_1", approver_id: hasCentralHrAccess ? centralHrManager!.id : "", executive_ack_required: false });
   const [form, setForm] = useState(emptyForm);
   const canCreate = canManage || ["hr_manager", "hr_leader", "supervisor"].includes(profile.role);
