@@ -116,6 +116,41 @@ Deno.serve(async (req: Request) => {
     return json(200, { success: true, user_id: newUserId, email, role, company_ids: companyIds });
   }
 
+  if (body.action === "rename_user") {
+    const targetUserId = String(body.user_id || "").trim();
+    const fullName = String(body.full_name || "").trim().replace(/\\s+/g, " ");
+    if (!targetUserId) return json(400, { error: "User ID is required" });
+    if (!fullName) return json(400, { error: "Full name is required" });
+    if (fullName.length > 120) return json(400, { error: "Full name must be 120 characters or fewer" });
+
+    const { data: target, error: targetError } = await admin
+      .from("profiles").select("id,full_name,default_company_id").eq("id", targetUserId).maybeSingle();
+    if (targetError || !target) return json(404, { error: "Target user not found" });
+
+    const { data: authTarget, error: authTargetError } = await admin.auth.admin.getUserById(targetUserId);
+    if (authTargetError || !authTarget.user) return json(404, { error: "Authentication user not found" });
+
+    const previousMetadata = authTarget.user.user_metadata || {};
+    const { error: authUpdateError } = await admin.auth.admin.updateUserById(targetUserId, {
+      user_metadata: { ...previousMetadata, full_name: fullName },
+    });
+    if (authUpdateError) return json(400, { error: authUpdateError.message });
+
+    const { error: profileUpdateError } = await admin.from("profiles")
+      .update({ full_name: fullName, updated_at: new Date().toISOString() }).eq("id", targetUserId);
+    if (profileUpdateError) {
+      await admin.auth.admin.updateUserById(targetUserId, { user_metadata: previousMetadata });
+      return json(500, { error: "Profile name update failed: " + profileUpdateError.message });
+    }
+
+    await admin.from("audit_logs").insert({
+      actor_id: authData.user.id, action: "admin_user_renamed", entity_type: "profile",
+      entity_id: targetUserId, company_id: target.default_company_id,
+      details: { previous_name: target.full_name, new_name: fullName },
+    });
+    return json(200, { success: true, user_id: targetUserId, full_name: fullName });
+  }
+
   if (body.action === "reset_password") {
     const targetUserId = String(body.user_id || "");
     const newPassword = String(body.new_password || "");
