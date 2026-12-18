@@ -387,7 +387,7 @@ function WarningDocumentPreview({ warning, signatures, approvals, companyName, e
   const issuerProfile=profiles.find(p=>p.id===(warningSignatures.find(s=>s.signature_step==="issuer")?.signer_id || warning.created_by));
   const hrManagerProfile=profiles.find(p=>p.id===approval?.approver_id);
   const executiveProfile=profiles.find(p=>p.id===warningSignatures.find(s=>s.signature_step==="executive_ack")?.signer_id);
-  const employeePosition=(p?:Profile)=>employees.find(e=>e.id===p?.employee_id)?.job_title || "";
+
   const issuerName=warningSignatures.find(s=>s.signature_step==="issuer")?.signer_name || issuerProfile?.full_name || "";
   const hrManagerName=warningSignatures.find(s=>s.signature_step==="hr_manager_ack")?.signer_name || hrManagerProfile?.full_name || "";
   const executiveName=warningSignatures.find(s=>s.signature_step==="executive_ack")?.signer_name || executiveProfile?.full_name || "";
