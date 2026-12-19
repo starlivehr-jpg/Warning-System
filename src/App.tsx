@@ -152,7 +152,8 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     let mounted = true;
     let subscription: { unsubscribe: () => void } | null = null;
 
@@ -163,10 +164,10 @@ function App() {
       const isRefresh = navigation?.type === "reload";
 
       if (isRefresh) {
-        await supabase.auth.signOut();
+        await client.auth.signOut();
         if (mounted) setSession(null);
       } else {
-        const { data, error: sessionError } = await supabase.auth.getSession();
+        const { data, error: sessionError } = await client.auth.getSession();
         if (mounted) {
           if (sessionError) setSession(null);
           else setSession(data.session);
@@ -174,7 +175,7 @@ function App() {
       }
 
       if (!mounted) return;
-      const authListener = supabase.auth.onAuthStateChange((event, nextSession) => {
+      const authListener = client.auth.onAuthStateChange((event, nextSession) => {
         setSession(nextSession);
         if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
         if (event === "SIGNED_OUT") setRecoveryMode(false);
