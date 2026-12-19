@@ -153,9 +153,40 @@ function App() {
 
   useEffect(() => {
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => { setSession(nextSession); if (event === "PASSWORD_RECOVERY") setRecoveryMode(true); if (event === "SIGNED_OUT") setRecoveryMode(false); });
-    return () => data.subscription.unsubscribe();
+    let mounted = true;
+    let subscription: { unsubscribe: () => void } | null = null;
+
+    const initializeAuth = async () => {
+      // A browser refresh is treated as a security lock: require credentials again
+      // instead of silently restoring the previous authenticated application view.
+      const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const isRefresh = navigation?.type === "reload";
+
+      if (isRefresh) {
+        await supabase.auth.signOut();
+        if (mounted) setSession(null);
+      } else {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (mounted) {
+          if (sessionError) setSession(null);
+          else setSession(data.session);
+        }
+      }
+
+      if (!mounted) return;
+      const authListener = supabase.auth.onAuthStateChange((event, nextSession) => {
+        setSession(nextSession);
+        if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
+        if (event === "SIGNED_OUT") setRecoveryMode(false);
+      });
+      subscription = authListener.data.subscription;
+    };
+
+    void initializeAuth();
+    return () => {
+      mounted = false;
+      subscription?.unsubscribe();
+    };
   }, []);
 
   const loadData = useCallback(async () => {
